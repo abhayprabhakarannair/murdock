@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 12 54 47">
+  <title>Murdock logo</title>
+  <!-- Head -->
+  <path fill="#e33346" d="M10 26L8 18L15 19L22 23C28 21 36 23 41 29Q43 32 43 39L51 46Q54 49 51 52L45 56Q42 57 39 55L26 48L19 45L14 39Z"/>
+  <!-- Shading facets -->
+  <path fill="#a91d2f" d="M12 24L21 26L17 29Z M14 30L19 31L18 38Z M18 43L28 45L38 50L26 47Z M33 42L39 42L44 46L39 45Z"/>
+  <!-- The D in the cheek -->
+  <path fill="#a91d2f" fill-rule="evenodd" d="M20.5 30.5H27.5L31.5 34.5V38.5L27.5 42.5H20.5Z M23.5 33.5V39.5H26.3L28.5 37.3V35.7L26.3 33.5Z"/>
+  <!-- Horn -->
+  <path fill="#f4eee7" stroke="#080809" stroke-width="2.4" stroke-linejoin="round" d="M27 26C30 22 35 22 40 22C46 22 49 14 58 15C51 16 51 25 44 29C39 33 31 33 28 30Q26 29 27 26Z"/>
+  <!-- Eye, nostril, mouth -->
+  <path fill="#151517" d="M33 32L39 33.5L43 36L41 40L36 39Z M44 47Q48 47 50 49L46 51Z M39 51Q44 54 49 51L46 54L42 54Z"/>
+  <path fill="#f4eee7" d="M36.5 35.5L41 36.8L38.6 38.2Z"/>
+  <path fill="#ff6371" d="M44 45L49 46L46 47Z"/>
+</svg>

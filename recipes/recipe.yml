@@ -18,6 +18,7 @@ modules:
         - tailscale
         - syncthing
         - xdg-native-messaging-proxy # lets Flatpak Firefox reach Plasma integration
+        - fastfetch # system info, with the Murdock logo
 
   - type: systemd
     system:
@@ -30,6 +31,7 @@ modules:
   - type: script
     scripts:
       - debloat.sh
+      - branding.sh
 
   - type: default-flatpaks
     configurations:
@@ -37,5 +39,8 @@ modules:
         install:
           - org.mozilla.firefox
       - scope: user
+
+  # Rebuild the initramfs so the boot splash shows the Murdock logo. Keep near the end.
+  - type: initramfs
 
   - type: signing
