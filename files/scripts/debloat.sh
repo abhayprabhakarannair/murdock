@@ -10,7 +10,7 @@ unused=(
 )
 
 # Akonadi's uninstall scripts fail in a container build, so skip scripts.
-dnf5 -y remove --skip-unavailable --setopt=tsflags=noscripts "${unused[@]}"
+dnf5 -y remove --setopt=tsflags=noscripts "${unused[@]}"
 
 # Fail the build if the removal took anything essential with it.
 rpm -q plasma-desktop dolphin konsole plasma-browser-integration xdg-native-messaging-proxy
