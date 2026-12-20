@@ -1,0 +1,38 @@
+// System-wide fastfetch layout. Your own ~/.config/fastfetch/config.jsonc overrides it.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/murdock/fastfetch-logo.txt",
+    "color": { "1": "#e33346", "2": "#a91d2f", "3": "#f4eee7" },
+    "padding": { "top": 1, "right": 3 }
+  },
+  "display": {
+    "separator": "  ",
+    "key": { "width": 11 },
+    "color": { "keys": "#e33346", "title": "#e33346" }
+  },
+  "modules": [
+    "title",
+    "break",
+    { "type": "os", "key": "os" },
+    { "type": "host", "key": "host" },
+    { "type": "kernel", "key": "kernel" },
+    { "type": "uptime", "key": "uptime" },
+    { "type": "packages", "key": "packages" },
+    { "type": "de", "key": "desktop" },
+    { "type": "display", "key": "display" },
+    { "type": "shell", "key": "shell" },
+    { "type": "terminal", "key": "terminal" },
+    "break",
+    { "type": "cpu", "key": "cpu" },
+    { "type": "gpu", "key": "gpu" },
+    { "type": "memory", "key": "memory" },
+    { "type": "swap", "key": "swap" },
+    // On bootc, / is the read-only system image and always reads 100% full; show the real disk.
+    { "type": "disk", "key": "disk", "folders": "/var/home" },
+    { "type": "battery", "key": "battery" },
+    "break",
+    "colors"
+  ]
+}
