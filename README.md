@@ -53,7 +53,13 @@ The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg`
 rsvg-convert -h 80 files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg -o files/system/usr/share/plymouth/themes/spinner/watermark.png
 ```
 
-The wallpaper is drawn from the ASCII logo: `python3 branding/make-wallpaper.py | rsvg-convert -o files/system/usr/share/wallpapers/Murdock/contents/images/3840x2160.png` (needs the Noto Sans Mono font).
+The wallpaper is drawn from the ASCII logo, once per screen size so Plasma never rescales the text (needs the Noto Sans Mono font):
+
+```bash
+for size in 1920x1080 2240x1400 2560x1600 3840x2160; do
+  python3 branding/make-wallpaper.py $size | rsvg-convert -o files/system/usr/share/wallpapers/Murdock/contents/images/$size.png
+done
+```
 
 The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
 

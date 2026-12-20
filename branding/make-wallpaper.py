@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Draw the fastfetch ASCII logo, centred on pure black, as an SVG wallpaper.
 
-Render it to PNG with:
-  python3 branding/make-wallpaper.py | rsvg-convert -o files/system/usr/share/wallpapers/Murdock/contents/images/3840x2160.png
+Usage: make-wallpaper.py WIDTHxHEIGHT | rsvg-convert -o WIDTHxHEIGHT.png
+Plasma picks the image matching the screen size, so the text is never rescaled.
 """
 import html
 import re
+import sys
 
 LOGO = "files/system/usr/share/murdock/fastfetch-logo.txt"
 COLORS = {"1": "#e33346", "2": "#a91d2f", "3": "#f4eee7"}  # same as /etc/xdg/fastfetch/config.jsonc
-WIDTH, HEIGHT, FONT_SIZE = 3840, 2160, 34
+WIDTH, HEIGHT = map(int, sys.argv[1].split("x"))
+FONT_SIZE = round(HEIGHT / 64)  # logo is about a third of the screen tall
 CHAR_W, LINE_H = FONT_SIZE * 0.6, FONT_SIZE * 1.2  # monospace cell
 
 lines = open(LOGO).read().rstrip("\n").split("\n")
