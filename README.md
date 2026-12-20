@@ -38,12 +38,22 @@ One logo, `murdock-logo` (a bull head, made with ChatGPT and refined by hand), s
 - the KDE app launcher and System Settings → About this System
 - `fastfetch`, as coloured ASCII art in a compact layout that shows your real disk (on bootc, `/` is the read-only image and always reads 100% full)
 - any icon picker, by the name `murdock-logo`
+- the default wallpaper for the desktop, lock screen and login screen: the ASCII logo on pure black
+
+A wallpaper you picked yourself stays. To switch an existing account to the Murdock one:
+
+```bash
+plasma-apply-wallpaperimage /usr/share/wallpapers/Murdock
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/wallpapers/Murdock
+```
 
 The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg` is the source. After changing it, regenerate the boot-screen PNG (needs `rsvg-convert` from `librsvg2-tools`):
 
 ```bash
 rsvg-convert -h 80 files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg -o files/system/usr/share/plymouth/themes/spinner/watermark.png
 ```
+
+The wallpaper is drawn from the ASCII logo: `python3 branding/make-wallpaper.py | rsvg-convert -o files/system/usr/share/wallpapers/Murdock/contents/images/3840x2160.png` (needs the Noto Sans Mono font).
 
 The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
 
