@@ -22,6 +22,7 @@ modules:
       packages:
         - tailscale
         - syncthing
+        - firefox # native RPM for Plasma integration; kinoite-main no longer ships it
 
   - type: systemd
     system:
