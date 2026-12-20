@@ -9,7 +9,15 @@ before=$(rpm -qa --qf '%{NAME}\n' | sort)
 mapfile -t targets < <(grep -xE "$PATTERN" <<<"$before" || true)
 echo "Removing: ${targets[*]:-nothing}"
 if ((${#targets[@]})); then
-    dnf5 -y remove "${targets[@]}"
+    # Akonadi's uninstall scripts error inside a container build, so dnf5 reports
+    # failure even when every package is gone. Check the result instead.
+    dnf5 -y remove "${targets[@]}" || echo "dnf5 reported an error, checking what was removed"
+    for pkg in "${targets[@]}"; do
+        if rpm -q "$pkg" >/dev/null; then
+            echo "$pkg is still installed" >&2
+            exit 1
+        fi
+    done
 fi
 
 after=$(rpm -qa --qf '%{NAME}\n' | sort)
