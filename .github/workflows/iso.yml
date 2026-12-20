@@ -32,8 +32,8 @@ jobs:
           %end
           EOF
 
-      - run: mkksiso --ks murdock.ks netinst.iso murdock-to-daredevil-transformer.iso
+      - run: mkksiso --ks murdock.ks netinst.iso the-accident.iso
 
       - run: |
           gh release delete installer --cleanup-tag --yes || true
-          gh release create installer murdock-to-daredevil-transformer.iso --notes "Needs internet while installing."
+          gh release create installer the-accident.iso --notes "Needs internet while installing."
