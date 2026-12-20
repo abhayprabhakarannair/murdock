@@ -1,38 +1,24 @@
 name: iso
-on:
-  workflow_dispatch: # run by hand from the Actions tab
+on: workflow_dispatch
 
 permissions:
-  contents: write # to publish the release
-
-env:
-  NETINST: https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/iso
-  GH_TOKEN: ${{ github.token }}
-  GH_REPO: ${{ github.repository }}
+  contents: write
 
 jobs:
   iso:
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      URL: https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/iso
+      ISO: Fedora-Everything-netinst-x86_64-45-1.4.iso
+      SUMS: Fedora-Everything-45-1.4-x86_64-CHECKSUM
     steps:
       - uses: actions/checkout@v5
-
-      - name: Install tools
-        run: dnf -y install lorax gh
-
-      - name: Download Fedora's netinstall ISO
-        run: |
-          iso=$(curl -sL "$NETINST/" | grep -oE 'Fedora-Everything-netinst-x86_64-[0-9.-]+\.iso' | head -1)
-          sums=$(curl -sL "$NETINST/" | grep -oE 'Fedora-Everything-[0-9.-]+-x86_64-CHECKSUM' | head -1)
-          curl -sLo netinst.iso "$NETINST/$iso"
-          curl -sLo CHECKSUM "$NETINST/$sums"
-          echo "$(grep "SHA256 ($iso)" CHECKSUM | cut -d' ' -f4)  netinst.iso" | sha256sum -c
-
-      - name: Add the murdock kickstart
-        run: mkksiso --ks iso/murdock.ks netinst.iso murdock.iso
-
-      - name: Replace the installer release
-        run: |
+      - run: dnf -y install lorax gh
+      - run: curl -fLO $URL/$ISO -fLO $URL/$SUMS && sha256sum -c --ignore-missing $SUMS
+      - run: mkksiso --ks iso/murdock.ks $ISO murdock.iso
+      - run: |
           gh release delete installer --cleanup-tag --yes || true
-          gh release create installer murdock.iso --title "murdock installer ($(date +%F))" \
-            --notes "Network installer: downloads ghcr.io/${GH_REPO}:latest during install, so it needs internet."
+          gh release create installer murdock.iso --notes "Needs internet while installing."
