@@ -3,7 +3,7 @@
 set -oue pipefail
 
 PATTERN='(kf6-)?akonadi-server(-mysql)?|mariadb-server|plasma-welcome(-fedora)?|krdp|krfb'
-MUST_KEEP=(kwin plasma-desktop plasma-workspace plasma-login-manager kf6-krunner kde-connect dolphin konsole firefox)
+MUST_KEEP=(kwin plasma-desktop plasma-workspace plasma-login-manager kf6-krunner kde-connect dolphin konsole plasma-browser-integration xdg-native-messaging-proxy)
 
 before=$(rpm -qa --qf '%{NAME}\n' | sort)
 mapfile -t targets < <(grep -xE "$PATTERN" <<<"$before" || true)
