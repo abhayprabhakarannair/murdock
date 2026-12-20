@@ -4,21 +4,25 @@ name: murdock
 description: Personal KDE Plasma image for daredevil, based on Universal Blue's kinoite-main.
 
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: latest # current Fedora; pin a number to hold a release
+image-version: latest
 
 modules:
   - type: files
     files:
-      - source: system # files/system/* goes to /
+      - source: system
         destination: /
 
   - type: dnf
+    repos:
+      copr:
+        - jdxcode/mise
     install:
       packages:
         - tailscale
         - syncthing
-        - xdg-native-messaging-proxy # lets Flatpak Firefox reach Plasma integration
-        - fastfetch # system info, with the Murdock logo
+        - xdg-native-messaging-proxy
+        - fastfetch
+        - mise
 
   - type: systemd
     system:
@@ -26,21 +30,27 @@ modules:
         - tailscaled.service
     user:
       enabled:
-        - syncthing.service # web UI at localhost:8384
+        - syncthing.service
 
   - type: script
     scripts:
       - debloat.sh
       - branding.sh
+      - starship.sh
+      - fingerprint.sh
 
   - type: default-flatpaks
     configurations:
       - scope: system
         install:
           - org.mozilla.firefox
+          - org.kde.gwenview
+          - org.kde.okular
+          - org.kde.elisa
+          - org.kde.qrca
+          - com.visualstudio.code
       - scope: user
 
-  # Rebuild the initramfs so the boot splash shows the Murdock logo. Keep near the end.
   - type: initramfs
 
   - type: signing

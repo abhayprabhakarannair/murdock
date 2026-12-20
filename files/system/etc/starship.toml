@@ -1,0 +1,32 @@
+add_newline = false
+format = "$container$hostname$directory$git_branch$git_state$git_status$cmd_duration$character"
+
+[container]
+format = "[$name]($style) "
+style = "fg:183"
+
+[hostname]
+ssh_only = false
+detect_env_vars = ["!CONTAINER_ID"]
+format = "[$hostname]($style) "
+style = "fg:81"
+
+[directory]
+style = "fg:252"
+truncation_length = 3
+
+[git_branch]
+format = "[$branch]($style) "
+style = "fg:#e33346"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "fg:#e33346"
+
+[cmd_duration]
+format = "[$duration]($style) "
+style = "fg:244"
+
+[character]
+success_symbol = "[\\$](fg:81)"
+error_symbol = "[\\$](fg:#e33346)"

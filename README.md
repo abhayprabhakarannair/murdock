@@ -1,34 +1,32 @@
 # murdock &nbsp; [![bluebuild build badge](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml/badge.svg)](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml)
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
+Personal KDE Plasma image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `kinoite-main`.
 
-After setup, it is recommended you update this README to describe your custom image.
+## Install
 
-## Installation
+**Fresh install:** download `the-accident.iso` from the [installer release](https://github.com/abhayprabhakarannair/murdock/releases/tag/installer), write it to a USB stick (Fedora Media Writer) and boot it. It's Fedora's network installer with a kickstart: it asks for disk, user and timezone, downloads `murdock:latest` (needs internet), and switches to the signed image before the first boot. Rebuild it from Actions → iso → Run workflow; only needed when Fedora's version changes.
 
-> [!WARNING]  
-> [This is an experimental feature](https://www.fedoraproject.org/wiki/Changes/OstreeNativeContainerStable), try at your own discretion.
+**From another Fedora Atomic system:**
 
-To rebase an existing atomic Fedora installation to the latest build:
+```bash
+sudo bootc switch ghcr.io/abhayprabhakarannair/murdock:latest
+systemctl reboot
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/abhayprabhakarannair/murdock:latest
+systemctl reboot
+```
 
-- First rebase to the unsigned image, to get the proper signing keys and policies installed:
-  ```
-  bootc switch ghcr.io/abhayprabhakarannair/murdock:latest
-  ```
-- Reboot to complete the rebase:
-  ```
-  systemctl reboot
-  ```
-- Then rebase to the signed image, like so:
-  ```
-  bootc switch --enforce-container-sigpolicy ghcr.io/abhayprabhakarannair/murdock:latest
-  ```
-- Reboot again to complete the installation
-  ```
-  systemctl reboot
-  ```
+`latest` follows Universal Blue's current Fedora. Updates download in the background and apply on reboot; `sudo bootc rollback` goes back one.
 
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
+## After installing
+
+Once per install, since these live on the disk, not in the image:
+
+| What | Command |
+|---|---|
+| Unlock the disk with the TPM, no password at boot | `ujust setup-luks-tpm-unlock` |
+| Fingerprint for `sudo`, admin prompts and the lock screen | `fprintd-enroll` |
+| Join the tailnet | `sudo tailscale up` |
+| Install your mise tools (from `~/.config/mise/config.toml`) | `mise install` |
 
 ## Branding
 
@@ -62,10 +60,6 @@ done
 ```
 
 The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
-
-## ISO
-
-If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). These ISOs cannot unfortunately be distributed on GitHub for free due to large sizes, so for public projects something else has to be used for hosting.
 
 ## Verification
 

@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: registry.fedoraproject.org/fedora:latest
-      options: --privileged # mkksiso before Lorax 46 needs a loop device to update the EFI image
+      options: --privileged # mkksiso before Lorax 46 needs a loop device for the EFI image
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
