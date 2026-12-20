@@ -31,6 +31,10 @@ modules:
       enabled:
         - syncthing.service # Syncthing starts when you log in; web page at localhost:8384
 
+  - type: script
+    scripts:
+      - debloat.sh # removes Akonadi, MariaDB, Plasma Welcome, krdp and krfb; fails if KDE essentials go
+
   - type: default-flatpaks
     configurations:
       - scope: system # set up the Flathub system repo, no apps preinstalled
