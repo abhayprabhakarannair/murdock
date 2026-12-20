@@ -44,6 +44,11 @@ modules:
       - scope: system
         install:
           - org.mozilla.firefox
+          - org.kde.gwenview # images
+          - org.kde.okular # PDFs and documents
+          - org.kde.elisa # music
+          - org.kde.qrca # QR codes
+          - com.visualstudio.code
       - scope: user
 
   # Rebuild the initramfs so the boot splash shows the Murdock logo. Keep near the end.
