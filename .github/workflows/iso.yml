@@ -13,7 +13,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       IMAGE: ghcr.io/${{ github.repository }}:latest
     steps:
-      - run: dnf -y install /usr/bin/mkksiso gh skopeo jq # mkksiso: its own package from Fedora 46, part of lorax before
+      - run: dnf -y install /usr/bin/mkksiso gh skopeo jq
 
       - name: Download Fedora's netinstall ISO for the image's Fedora version
         run: |
