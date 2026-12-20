@@ -1,46 +1,41 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
 name: murdock
-# description will be included in the image's metadata
 description: Personal KDE Plasma image for daredevil, based on Universal Blue's kinoite-main.
 
-# the base image to build on top of (FROM) and the version tag to use
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: latest # follows Universal Blue's current Fedora (45 today); pin a number to hold a release
+image-version: latest # current Fedora; pin a number to hold a release
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
   - type: files
     files:
-      - source: system
-        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
+      - source: system # files/system/* goes to /
+        destination: /
 
   - type: dnf
     install:
       packages:
         - tailscale
         - syncthing
-        - xdg-native-messaging-proxy # for Flatpak Firefox
+        - xdg-native-messaging-proxy # lets Flatpak Firefox reach Plasma integration
 
   - type: systemd
     system:
       enabled:
-        - tailscaled.service # Tailscale daemon, starts at boot
+        - tailscaled.service
     user:
       enabled:
-        - syncthing.service # Syncthing starts when you log in; web page at localhost:8384
+        - syncthing.service # web UI at localhost:8384
 
   - type: script
     scripts:
-      - debloat.sh # removes Akonadi, MariaDB, Plasma Welcome, krdp and krfb; fails if KDE essentials go
+      - debloat.sh
 
   - type: default-flatpaks
     configurations:
       - scope: system
         install:
           - org.mozilla.firefox
-      - scope: user # also add the Flathub user repo
+      - scope: user
 
-  - type: signing # this sets up the proper policy & signing files for signed images to work fully
+  - type: signing
