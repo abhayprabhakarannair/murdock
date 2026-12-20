@@ -13,12 +13,16 @@ modules:
         destination: /
 
   - type: dnf
+    repos:
+      copr:
+        - jdxcode/mise # mise's official Fedora repo
     install:
       packages:
         - tailscale
         - syncthing
         - xdg-native-messaging-proxy # lets Flatpak Firefox reach Plasma integration
         - fastfetch # system info, with the Murdock logo
+        - mise # per-project tool versions (node, uv, ...)
 
   - type: systemd
     system:
