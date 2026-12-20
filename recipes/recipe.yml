@@ -32,6 +32,8 @@ modules:
     scripts:
       - debloat.sh
       - branding.sh
+      - starship.sh # prompt with git branch and status
+      - fingerprint.sh # fingerprint for sudo and admin prompts
 
   - type: default-flatpaks
     configurations:
