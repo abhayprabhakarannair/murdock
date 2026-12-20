@@ -9,10 +9,10 @@ import re
 import sys
 
 LOGO = "files/system/usr/share/murdock/fastfetch-logo.txt"
-COLORS = {"1": "#e33346", "2": "#a91d2f", "3": "#f4eee7"}  # same as /etc/xdg/fastfetch/config.jsonc
+COLORS = {"1": "#e33346", "2": "#a91d2f", "3": "#f4eee7"}  # keep in sync with fastfetch config.jsonc
 WIDTH, HEIGHT = map(int, sys.argv[1].split("x"))
-FONT_SIZE = round(HEIGHT / 64)  # logo is about a third of the screen tall
-CHAR_W, LINE_H = FONT_SIZE * 0.6, FONT_SIZE * 1.2  # monospace cell
+FONT_SIZE = round(HEIGHT / 64)
+CHAR_W, LINE_H = FONT_SIZE * 0.6, FONT_SIZE * 1.2
 
 lines = open(LOGO).read().rstrip("\n").split("\n")
 cols = max(len(re.sub(r"\$\d", "", line)) for line in lines)

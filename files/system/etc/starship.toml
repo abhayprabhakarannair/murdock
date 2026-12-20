@@ -1,4 +1,3 @@
-# Murdock prompt: [container] host  dir  branch status  took  $
 add_newline = false
 format = "$container$hostname$directory$git_branch$git_state$git_status$cmd_duration$character"
 
@@ -8,7 +7,7 @@ style = "fg:183"
 
 [hostname]
 ssh_only = false
-detect_env_vars = ["!CONTAINER_ID"] # inside a distrobox, show its name instead
+detect_env_vars = ["!CONTAINER_ID"]
 format = "[$hostname]($style) "
 style = "fg:81"
 

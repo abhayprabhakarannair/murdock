@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install the latest Starship release. Fedora doesn't package it.
 set -euo pipefail
 
 file=starship-x86_64-unknown-linux-gnu.tar.gz
