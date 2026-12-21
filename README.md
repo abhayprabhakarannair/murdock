@@ -1,6 +1,11 @@
 # murdock &nbsp; [![bluebuild build badge](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml/badge.svg)](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml)
 
-Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. There is no desktop environment: it boots to a text login with the CLI tools below, ready for whichever desktop goes on next.
+Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, with nothing on top yet: no bar, launcher or notifications until a shell is picked.
+
+- Login is `greetd` with `tuigreet` on tty1, which starts `mango`.
+- MangoWC comes from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
+- Installed alongside: `foot` (terminal), `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi without a GUI).
+- Your config goes in `~/.config/mango/config.conf`, startup programs in `~/.config/mango/autostart.sh`.
 
 ## Install
 
@@ -25,6 +30,7 @@ Once per install, since these live on the disk, not in the image:
 |---|---|
 | Unlock the disk with the TPM, no password at boot | `ujust setup-luks-tpm-unlock` |
 | Fingerprint for `sudo` and login | `fprintd-enroll` |
+| Connect to Wi-Fi | `nmtui` |
 | Join the tailnet | `sudo tailscale up` |
 | Install your mise tools (from `~/.config/mise/config.toml`) | `mise install` |
 
