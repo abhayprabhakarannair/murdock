@@ -1,18 +1,11 @@
 # murdock &nbsp; [![bluebuild build badge](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml/badge.svg)](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml)
 
-Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, with the smallest usable shell on top: `waybar` (bar), `fuzzel` (launcher), `mako` (notifications), `swaylock` + `swayidle` (lock and idle).
+Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, with nothing on top yet: no bar, launcher or notifications until a shell is picked.
 
 - Login is `greetd` with `tuigreet` on tty1, which starts `mango`.
 - MangoWC comes from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
 - Installed alongside: `foot` (terminal), `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi without a GUI).
-- Your config goes in `~/.config/mango/config.conf`, startup programs in `~/.config/mango/autostart.sh`. To start the shell:
-
-```bash
-#!/usr/bin/env bash
-waybar &
-mako &
-swayidle -w timeout 300 'swaylock -f -c 000000' before-sleep 'swaylock -f -c 000000' &
-```
+- Your config goes in `~/.config/mango/config.conf`, startup programs in `~/.config/mango/autostart.sh`.
 
 ## Install
 
