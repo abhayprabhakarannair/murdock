@@ -39,6 +39,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      - name: Build the image from this branch
+        if: env.IMAGE == ''
+        run: tools/vm build
+
       # Ubuntu 26.04 confines bubblewrap with AppArmor, which stops osbuild's stages (chown, mounts)
       # inside bootc-image-builder. Fedora hosts have no such profile.
       - name: Let bootc-image-builder use bubblewrap
@@ -46,10 +50,6 @@ jobs:
           if [ -f /etc/apparmor.d/bwrap-userns-restrict ]; then
             sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
           fi
-
-      - name: Build the image from this branch
-        if: env.IMAGE == ''
-        run: tools/vm build
 
       - name: Make the VM disk
         run: tools/vm disk "${IMAGE:-localhost/murdock:dev}"
