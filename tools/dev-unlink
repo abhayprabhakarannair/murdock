@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Undo tools/dev-link: go back to the image's defaults in /etc.
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+
+for path in "$config/quickshell/murdock" "$config/mango/config.conf"; do
+    if [[ -L $path ]]; then
+        rm "$path"
+        echo "removed $path"
+    fi
+done
+
+if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v qs >/dev/null; then
+    qs kill -c murdock >/dev/null 2>&1 || true
+    setsid qs -c murdock >/dev/null 2>&1 &
+fi

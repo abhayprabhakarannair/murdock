@@ -49,21 +49,40 @@ Once per install, since these live on the disk, not in the image:
 | Fingerprint for `sudo` and login | `fprintd-enroll` |
 | Connect to Wi-Fi | `nmtui` |
 | Join the tailnet | `sudo tailscale up` |
-| Install your mise tools (from `~/.config/mise/config.toml`) | `mise install` |
+| Prompt and editor (not in the image) | `mise use -g starship neovim` |
+| Install your other mise tools (from `~/.config/mise/config.toml`) | `mise install` |
+| A dev box for compilers and `-devel` libraries | `distrobox create -n dev -i registry.fedoraproject.org/fedora-toolbox:latest` then `distrobox enter dev` and `sudo dnf install gcc …` |
+
+## Where things go
+
+The image is an appliance: only hardware support, system services and the desktop live in it, because anything in the image needs a new build and a reboot to change.
+
+| Kind | Where | Why |
+|---|---|---|
+| Compilers, `-devel` libraries, anything from `dnf` | distrobox | Installs instantly, no reboot; throw the box away any time |
+| Language runtimes and CLI tools (node, python, go, starship, neovim…) | mise | Per user or per project, no root |
+| GUI apps | Flatpak | Sandboxed, updates on its own |
+| Drivers, services, the desktop | this image | Needs to be there before you log in |
+
+## Changing the desktop without a build
+
+The bar, launcher and mango config ship as defaults in the image, and your `~/.config` overrides them. To edit them live, link your checkout into `~/.config`:
+
+```bash
+tools/dev-link     # ~/.config now points at this repo's copies
+tools/dev-unlink   # back to the image's defaults
+```
+
+Quickshell reloads as soon as you save a `.qml` file. For mango, press Super+Shift+R. Commit when it looks right; the next image build only updates the defaults.
 
 ## Branding
 
 One logo, `murdock-logo` (a bull head, made with ChatGPT and refined by hand), shows up in:
 
-- the boot screen, under your laptop maker's logo
 - `fastfetch`, as coloured ASCII art in a compact layout that shows your real disk (on bootc, `/` is the read-only image and always reads 100% full)
 - any icon picker, by the name `murdock-logo` (it is also the `LOGO` in `/etc/os-release`)
 
-The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg` is the source. After changing it, regenerate the boot-screen PNG (needs `rsvg-convert` from `librsvg2-tools`):
-
-```bash
-rsvg-convert -h 80 files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg -o files/system/usr/share/plymouth/themes/spinner/watermark.png
-```
+The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg` is the source. The boot screen is Fedora's plain spinner, so the image doesn't have to rebuild its initramfs.
 
 The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
 

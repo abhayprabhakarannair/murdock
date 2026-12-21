@@ -14,7 +14,7 @@
   "modules": [
     "title",
     "break",
-    { "type": "os", "key": "os", "format": "Murdock · {name} {version-id} {variant}" },
+    { "type": "os", "key": "os", "format": "{name} {version-id}" },
     { "type": "host", "key": "host" },
     { "type": "kernel", "key": "kernel" },
     { "type": "uptime", "key": "uptime" },

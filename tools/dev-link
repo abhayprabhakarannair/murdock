@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Point ~/.config at this checkout's Quickshell and mango configs, so edits show
+# up live instead of after an image build. Undo with tools/dev-unlink.
+set -euo pipefail
+
+# pwd -P is avoided on purpose: keep /home/... paths so the links also resolve
+# inside distrobox, where /var/home may not exist.
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+
+link() {
+    local target=$1 path=$2
+    mkdir -p "$(dirname "$path")"
+    if [[ -e $path && ! -L $path ]]; then
+        mv "$path" "$path.bak"
+        echo "kept your old copy as $path.bak"
+    fi
+    ln -sfn "$target" "$path"
+    echo "$path -> $target"
+}
+
+link "$repo/files/system/etc/xdg/quickshell/murdock" "$config/quickshell/murdock"
+link "$repo/files/system/usr/share/murdock/mango/config.conf" "$config/mango/config.conf"
+
+# Restart the bar so it loads from the new path. Mango: press Super+Shift+R.
+if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v qs >/dev/null; then
+    qs kill -c murdock >/dev/null 2>&1 || true
+    setsid qs -c murdock >/dev/null 2>&1 &
+fi

@@ -22,8 +22,6 @@ modules:
         - syncthing
         - fastfetch
         - mise
-        - gcc
-        - neovim
         - fprintd
         - fprintd-pam
         - mango
@@ -41,10 +39,7 @@ modules:
   - type: script
     scripts:
       - branding.sh
-      - starship.sh
       - fingerprint.sh
       - mango.sh
-
-  - type: initramfs
 
   - type: signing
