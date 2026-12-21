@@ -8,9 +8,9 @@ Singleton {
     id: root
 
     property bool enabled: true
-    // [{ ssid, signal, secure, active, known }], strongest first, one per SSID;
-    // known is the saved profile's UUID, or "" if there is none
-    property string iface: ""
+    // [{ ssid, signal, secure, active, known, iface }], strongest first, one per SSID;
+    // known is the saved profile's UUID, or "" if there is none; iface is the
+    // adapter that sees it
     property var networks: []
     readonly property var current: networks.find(n => n.active) || null
     property bool busy: false
@@ -46,8 +46,7 @@ Singleton {
             // saved Wi-Fi profiles as "<uuid>:<ssid>"; a profile's name can differ from its SSID
             "for u in $(nmcli -t -f UUID,TYPE connection show | sed -n 's/:802-11-wireless$//p'); do " +
             "echo \"$u:$(nmcli -g 802-11-wireless.ssid connection show uuid $u)\"; done; echo ---; " +
-            "nmcli -t -f DEVICE,TYPE device | sed -n 's/:wifi$//p' | head -n1; echo ---; " +
-            "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan " + (rescan ? "yes" : "no")];
+            "nmcli -t -f IN-USE,SIGNAL,SECURITY,DEVICE,SSID device wifi list --rescan " + (rescan ? "yes" : "no")];
         scan.running = true;
     }
 
@@ -63,7 +62,7 @@ Singleton {
     function setEnabled(on) { attempt = null; run(["nmcli", "radio", "wifi", on ? "on" : "off"]); }
     // device disconnect (unlike connection down) also stops NetworkManager from
     // auto-joining another saved network until you pick one
-    function disconnect() { attempt = null; if (iface) run(["nmcli", "device", "disconnect", iface]); }
+    function disconnect(net) { attempt = null; run(["nmcli", "device", "disconnect", net.iface]); }
 
     function connect(net, password) {
         attempt = net;
@@ -83,28 +82,35 @@ Singleton {
         id: scan
         stdout: StdioCollector {
             onStreamFinished: {
-                const [radio, conns, dev, list] = text.split("---\n");
-                root.enabled = radio.trim() === "enabled";
-                root.iface = (dev || "").trim();
+                // sections are split on a line that is exactly "---"; no data line
+                // can be (profiles start with a UUID, scan lines with IN-USE:)
+                const sections = [[]];
+                for (const line of text.split("\n")) {
+                    if (line === "---") sections.push([]);
+                    else sections[sections.length - 1].push(line);
+                }
+                const [radio, conns, list] = sections;
+                root.enabled = (radio || []).join("").trim() === "enabled";
 
                 const known = new Map(); // Maps, so an SSID like "constructor" is just data
-                for (const line of (conns || "").split("\n")) {
+                for (const line of conns || []) {
                     if (line.length < 38) continue;
                     const ssid = line.slice(37).replace(/\\(.)/g, "$1");
                     known.set(ssid, line.slice(0, 36));
                 }
 
                 const seen = new Map();
-                for (const line of (list || "").split("\n")) {
+                for (const line of list || []) {
                     if (!line) continue;
                     const f = root.splitTerse(line);
-                    const ssid = f[3];
+                    const ssid = f[4];
                     if (!ssid) continue; // hidden networks
                     const net = {
                         ssid: ssid,
                         signal: parseInt(f[1]) || 0,
                         secure: f[2] !== "" && f[2] !== "--",
                         active: f[0] === "*",
+                        iface: f[3],
                         known: known.get(ssid) || ""
                     };
                     const prev = seen.get(ssid);
