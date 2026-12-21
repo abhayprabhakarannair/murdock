@@ -35,3 +35,12 @@ jobs:
           pr_event_number: ${{ github.event.number }}
 
           maximize_build_space: true
+
+  vm-test:
+    name: Boot the PR's image in a VM
+    needs: bluebuild
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/vm-test.yml

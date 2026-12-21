@@ -17,6 +17,25 @@ systemctl reboot
 
 `latest` follows Universal Blue's current Fedora. Updates download in the background and apply on reboot; `sudo bootc rollback` goes back one.
 
+## Testing in a VM
+
+`tools/vm` boots any murdock build in a throwaway QEMU/KVM VM, so the OS on `daredevil` stays as it is:
+
+```bash
+tools/vm build                      # build this checkout -> localhost/murdock:dev (~5 min)
+tools/vm disk localhost/murdock:dev # make a VM disk from it (~5-10 min)
+tools/vm run                        # boot it in a window; log in as murdock / murdock
+tools/vm test                       # or: boot headless, run tools/vm-checks.sh, power off
+```
+
+- `tools/vm disk` with no image uses the published `:latest`; a PR's build works too, e.g. `tools/vm disk ghcr.io/abhayprabhakarannair/murdock:pr-12-45` (the tag is in the PR's build log).
+- `tools/vm run --headless` puts the serial console in your terminal (Ctrl-a x quits); `tools/vm ssh` gets a shell in a running VM.
+- Changes you make inside the VM survive reboots until `tools/vm reset`; a new `tools/vm disk` also starts over. `tools/vm clean` deletes everything in `.vm/`.
+- The VM user, password, SSH key and serial console are added to the VM disk only, never to the image.
+- `build` and `disk` use `sudo podman`. QEMU isn't on the host, so `run` and `test` make a toolbox called `murdock-vm` with QEMU in it the first time; delete it with `toolbox rm -f murdock-vm`.
+
+To check more things after boot, add a line to `tools/vm-checks.sh`. On every PR, after the image is built and pushed, CI makes a VM disk from it and runs `tools/vm test` (the `vm-test` workflow). Actions → vm-test → Run workflow tests any image, `:latest` by default.
+
 ## After installing
 
 Once per install, since these live on the disk, not in the image:

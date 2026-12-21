@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# Try murdock in a throwaway VM, so the OS you're running stays as it is.
+#
+#   tools/vm build          build the image from this checkout -> localhost/murdock:dev
+#   tools/vm disk [IMAGE]   turn an image into a VM disk (default: the published :latest)
+#   tools/vm run            boot the disk in a window (log in as murdock / murdock)
+#   tools/vm run --headless boot with the serial console in this terminal (Ctrl-a x quits)
+#   tools/vm ssh [CMD]      ssh into the running VM
+#   tools/vm test           boot headless, run tools/vm-checks.sh, power off; exit code says pass/fail
+#   tools/vm reset          throw away changes made in the VM (next run starts from the disk)
+#   tools/vm clean          delete .vm/ (disks, keys, logs)
+#
+# build and disk use podman with sudo. run and test need QEMU; on a Fedora Atomic host without it,
+# they run inside a toolbox called murdock-vm, created on first use.
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+self=$repo/tools/vm
+out=$repo/.vm
+disk=$out/qcow2/disk.qcow2
+key=$out/id_ed25519
+
+published=ghcr.io/abhayprabhakarannair/murdock:latest
+local_image=localhost/murdock:dev
+bib=${BIB_IMAGE:-quay.io/centos-bootc/bootc-image-builder:latest}
+bluebuild=${BLUEBUILD_IMAGE:-ghcr.io/blue-build/cli:v0.9}
+toolbox_name=murdock-vm
+
+vm_user=murdock
+vm_password=murdock
+mem=${VM_MEM:-6G}
+cpus=${VM_CPUS:-4}
+
+say() { printf '\e[1m==> %s\e[0m\n' "$*" >&2; }
+die() { printf '\e[31merror:\e[0m %s\n' "$*" >&2; exit 1; }
+
+in_toolbox() { [[ -f /run/.toolboxenv ]]; }
+
+ssh_opts() {
+    printf '%s\n' -i "$key" -p "$1" \
+        -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes
+}
+
+# --- build ------------------------------------------------------------------------------------
+
+cmd_build() {
+    in_toolbox && die "run 'tools/vm build' on the host, not inside the toolbox (it needs podman)"
+    cd "$repo"
+    say "Generating the Containerfile from recipes/recipe.yml"
+    podman run --rm --pull=newer --security-opt label=disable \
+        -v "$repo:/bluebuild" -w /bluebuild \
+        --entrypoint bluebuild "$bluebuild" \
+        generate -o Containerfile recipes/recipe.yml
+    say "Building $local_image (sudo: the disk step reads root's image store)"
+    sudo podman build --pull=newer -f Containerfile -t "$local_image" .
+    say "Built $local_image. Next: tools/vm disk $local_image"
+}
+
+# --- disk -------------------------------------------------------------------------------------
+
+cmd_disk() {
+    in_toolbox && die "run 'tools/vm disk' on the host, not inside the toolbox (it needs podman)"
+    local image=${1:-$published}
+    mkdir -p "$out"
+
+    if [[ $image == localhost/* ]]; then
+        sudo podman image exists "$image" || die "$image isn't in root's podman storage; run tools/vm build first"
+    else
+        say "Pulling $image"
+        sudo podman pull "$image"
+    fi
+
+    [[ -f $key ]] || ssh-keygen -q -t ed25519 -N '' -C murdock-vm -f "$key"
+
+    # Test-only settings, baked into this VM disk and never into the image.
+    cat > "$out/config.toml" <<EOF
+[[customizations.user]]
+name = "$vm_user"
+password = "$vm_password"
+key = "$(cat "$key.pub")"
+groups = ["wheel"]
+
+[customizations.kernel]
+append = "console=ttyS0,115200 console=tty0 systemd.wants=sshd.service"
+EOF
+
+    say "Building the VM disk with bootc-image-builder (takes a few minutes)"
+    local tmp
+    tmp=$(mktemp -d -p "$out" bib.XXXXXX)
+    sudo podman run --rm --privileged --pull=newer --net=host \
+        --security-opt label=type:unconfined_t \
+        -v "$out/config.toml:/config.toml:ro" \
+        -v "$tmp:/output" \
+        -v /var/lib/containers/storage:/var/lib/containers/storage \
+        "$bib" --type qcow2 --rootfs btrfs --use-librepo=True "$image"
+
+    sudo chown -R "$(id -u):$(id -g)" "$tmp"
+    rm -rf "$out/qcow2"
+    mv "$tmp/qcow2" "$out/qcow2"
+    rm -rf "$tmp" "$out/run.qcow2" "$out/run-vars.fd"
+    echo "$image" > "$out/image"
+    say "Disk ready: $disk ($image). Next: tools/vm run, or tools/vm test"
+}
+
+# --- qemu -------------------------------------------------------------------------------------
+
+# Runs the rest of this script where qemu-system-x86_64 exists: here, or in the toolbox.
+need_qemu() {
+    command -v qemu-system-x86_64 >/dev/null && return 0
+    local pkgs=(qemu-system-x86 qemu-ui-gtk qemu-img edk2-ovmf openssh-clients)
+    if in_toolbox; then
+        say "Installing QEMU in this toolbox"
+        sudo dnf -y install "${pkgs[@]}"
+        return 0
+    fi
+    command -v toolbox >/dev/null || die "QEMU isn't installed; install qemu-system-x86_64 (and OVMF), or toolbox"
+    if ! podman container exists "$toolbox_name"; then
+        say "Creating the $toolbox_name toolbox for QEMU (once)"
+        toolbox create -y "$toolbox_name"
+    fi
+    exec toolbox run -c "$toolbox_name" "$self" "$@"
+}
+
+# Prints "CODE VARS" for the first UEFI firmware found, or nothing (falls back to BIOS).
+find_ovmf() {
+    local pair code vars
+    for pair in \
+        /usr/share/edk2/ovmf/OVMF_CODE.fd:/usr/share/edk2/ovmf/OVMF_VARS.fd \
+        /usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd \
+        /usr/share/OVMF/OVMF_CODE.fd:/usr/share/OVMF/OVMF_VARS.fd; do
+        code=${pair%%:*} vars=${pair#*:}
+        [[ -f $code && -f $vars ]] && { echo "$code $vars"; return 0; }
+    done
+    return 0
+}
+
+# qemu_args DRIVE VARS_COPY SSH_PORT -> fills the qemu array
+qemu_args() {
+    local drive=$1 vars_copy=$2 port=$3 accel=kvm cpu=host fw
+    if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+        say "No usable /dev/kvm: falling back to software emulation (very slow)"
+        accel=tcg cpu=max
+    fi
+    # shellcheck disable=SC2054 # the commas are qemu's
+    qemu=(qemu-system-x86_64
+        -machine "q35,accel=$accel" -cpu "$cpu" -smp "$cpus" -m "$mem"
+        -drive "file=$drive,if=virtio,format=qcow2,discard=unmap"
+        -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:22" -device virtio-net-pci,netdev=net0
+        -device virtio-rng-pci
+        -device virtio-vga
+        -device qemu-xhci -device usb-tablet)
+    fw=$(find_ovmf)
+    if [[ -n $fw ]]; then
+        [[ -f $vars_copy ]] || cp "${fw#* }" "$vars_copy"
+        qemu+=(-drive "if=pflash,format=raw,readonly=on,file=${fw%% *}"
+               -drive "if=pflash,format=raw,file=$vars_copy")
+    else
+        say "No OVMF (UEFI) firmware found: booting with BIOS"
+    fi
+}
+
+need_disk() {
+    [[ -f $disk ]] || die "no VM disk yet; run tools/vm disk first"
+}
+
+# --- run --------------------------------------------------------------------------------------
+
+cmd_run() {
+    need_disk
+    need_qemu run "$@"
+    local headless=0 port=${VM_SSH_PORT:-2222}
+    [[ ${1:-} == --headless ]] && headless=1
+
+    # Changes go to an overlay, so the disk itself stays as built.
+    [[ -f $out/run.qcow2 ]] || qemu-img create -q -f qcow2 -b "$disk" -F qcow2 "$out/run.qcow2"
+    qemu_args "$out/run.qcow2" "$out/run-vars.fd" "$port"
+
+    say "Booting $(cat "$out/image" 2>/dev/null || echo the VM). Log in as $vm_user / $vm_password; ssh: tools/vm ssh"
+    if (( headless )); then
+        qemu+=(-display none -serial mon:stdio)
+    else
+        qemu+=(-display "${VM_DISPLAY:-gtk,zoom-to-fit=on}" -serial "file:$out/run-serial.log")
+    fi
+    exec "${qemu[@]}"
+}
+
+cmd_ssh() {
+    [[ -f $key ]] || die "no VM key yet; run tools/vm disk first"
+    local opts
+    mapfile -t opts < <(ssh_opts "${VM_SSH_PORT:-2222}")
+    exec ssh "${opts[@]}" "$vm_user@127.0.0.1" "$@"
+}
+
+cmd_reset() {
+    rm -f "$out/run.qcow2" "$out/run-vars.fd"
+    say "Next boot starts from the freshly built disk"
+}
+
+cmd_clean() {
+    sudo rm -rf "$out"
+}
+
+# --- test -------------------------------------------------------------------------------------
+
+cmd_test() {
+    need_disk
+    need_qemu test "$@"
+    local port=${VM_TEST_SSH_PORT:-2223} boot_timeout=${VM_BOOT_TIMEOUT:-600}
+    local dir="$out/test" log="$out/test/serial.log" opts pid start rc=0
+    rm -rf "$dir" && mkdir -p "$dir"
+    mapfile -t opts < <(ssh_opts "$port")
+
+    qemu-img create -q -f qcow2 -b "$disk" -F qcow2 "$dir/overlay.qcow2"
+    qemu_args "$dir/overlay.qcow2" "$dir/vars.fd" "$port"
+    qemu+=(-display none -serial "file:$log")
+
+    say "Booting $(cat "$out/image" 2>/dev/null || echo the VM) headless (serial log: ${log#"$repo/"})"
+    "${qemu[@]}" &
+    pid=$!
+    trap 'kill $pid 2>/dev/null || true' EXIT
+
+    start=$SECONDS
+    until ssh "${opts[@]}" "$vm_user@127.0.0.1" true 2>/dev/null; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            tail -n 60 "$log" >&2 || true
+            die "QEMU exited before the VM came up"
+        fi
+        if (( SECONDS - start > boot_timeout )); then
+            tail -n 60 "$log" >&2 || true
+            die "no SSH after ${boot_timeout}s"
+        fi
+        sleep 5
+    done
+    say "SSH is up after $((SECONDS - start))s; running tools/vm-checks.sh"
+
+    # shellcheck disable=SC2029 # expanded here on purpose
+    ssh "${opts[@]}" "$vm_user@127.0.0.1" \
+        "VM_PASSWORD=$vm_password VM_SETTLE_TIMEOUT=${VM_SETTLE_TIMEOUT:-900} bash -s" \
+        < "$repo/tools/vm-checks.sh" || rc=$?
+
+    say "Powering off"
+    # shellcheck disable=SC2029
+    ssh "${opts[@]}" "$vm_user@127.0.0.1" "echo $vm_password | sudo -S -p '' systemctl poweroff" 2>/dev/null || true
+    for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 2; done
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    trap - EXIT
+    rm -f "$dir/overlay.qcow2"
+
+    if (( rc == 0 )); then say "PASS"; else say "FAIL (serial log: ${log#"$repo/"})"; fi
+    return "$rc"
+}
+
+# ----------------------------------------------------------------------------------------------
+
+usage() { sed -n '2,14p' "$self" | sed 's/^# \{0,1\}//'; }
+
+case ${1:-} in
+    build) shift; cmd_build "$@" ;;
+    disk) shift; cmd_disk "$@" ;;
+    run) shift; cmd_run "$@" ;;
+    ssh) shift; cmd_ssh "$@" ;;
+    test) shift; cmd_test "$@" ;;
+    reset) cmd_reset ;;
+    clean) cmd_clean ;;
+    *) usage; [[ -z ${1:-} || $1 == -h || $1 == --help ]] ;;
+esac
