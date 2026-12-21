@@ -10,11 +10,11 @@ dnf5 -y install \
     --setopt=terra.gpgkey="$terra/key.asc" \
     ghostty quickshell
 
-test -x /usr/bin/mango
-test -x /usr/bin/mmsg
-test -x /usr/bin/ghostty
-test -x /usr/bin/qs
+rpm -ql mango quickshell | grep -E '/bin/|^/etc/'
+for bin in mango mmsg ghostty qs; do
+    command -v "$bin" || { echo "missing: $bin" >&2; exit 1; }
+done
 
 # Mango falls back to /etc/mango/config.conf when ~/.config/mango has none.
-install -m 0644 /usr/share/murdock/mango/config.conf /etc/mango/config.conf
-mango -c /etc/mango/config.conf -p
+install -Dm 0644 /usr/share/murdock/mango/config.conf /etc/mango/config.conf
+mango -c /etc/mango/config.conf -p || { echo 'mango config check failed' >&2; exit 1; }
