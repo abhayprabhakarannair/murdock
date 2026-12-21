@@ -1,27 +1,24 @@
 name: vm-test
+# Boots an image in a QEMU/KVM VM and runs tools/vm-checks.sh. bluebuild calls it on every PR
+# with the image that PR just pushed; Actions → vm-test → Run workflow tests any image.
 on:
-  pull_request:
-    paths-ignore:
-      - "**.md"
+  workflow_call:
   workflow_dispatch:
     inputs:
       image:
-        description: "Test this image instead of building the branch (e.g. ghcr.io/abhayprabhakarannair/murdock:latest)"
-        required: false
-        default: ""
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+        description: "Image to test"
+        required: true
+        default: "ghcr.io/abhayprabhakarannair/murdock:latest"
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   vm-test:
     name: Boot in a VM
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       IMAGE: ${{ inputs.image }}
     steps:
@@ -30,7 +27,7 @@ jobs:
       - name: Install QEMU and podman
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf podman openssh-client
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf podman skopeo jq openssh-client
 
       - name: Let QEMU use KVM
         run: |
@@ -38,10 +35,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-
-      - name: Build the image from this branch
-        if: env.IMAGE == ''
-        run: tools/vm build
 
       # Ubuntu 26.04 confines bubblewrap with AppArmor, which stops osbuild's stages (chown, mounts)
       # inside bootc-image-builder. Fedora hosts have no such profile.
@@ -51,8 +44,24 @@ jobs:
             sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
           fi
 
+      - name: Pick the image
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ghcr.io/${{ github.repository }}
+        run: |
+          echo "$TOKEN" | sudo podman login ghcr.io -u "$ACTOR" --password-stdin
+          if [ -z "$IMAGE" ]; then
+            # bluebuild tags each build <short sha>-<fedora version>
+            tag=$(sudo skopeo list-tags "docker://$REPO" | jq -r --arg p "${GITHUB_SHA::7}-" '.Tags[] | select(startswith($p))' | sort -V | tail -n 1)
+            [ -n "$tag" ] || { echo "no ${GITHUB_SHA::7}-* tag in $REPO"; exit 1; }
+            IMAGE=$REPO:$tag
+            echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          fi
+          echo "Testing $IMAGE"
+
       - name: Make the VM disk
-        run: tools/vm disk "${IMAGE:-localhost/murdock:dev}"
+        run: tools/vm disk "$IMAGE"
 
       - name: Boot it and run tools/vm-checks.sh
         run: tools/vm test

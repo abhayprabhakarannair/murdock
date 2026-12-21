@@ -34,7 +34,7 @@ tools/vm test                       # or: boot headless, run tools/vm-checks.sh,
 - The VM user, password, SSH key and serial console are added to the VM disk only, never to the image.
 - `build` and `disk` use `sudo podman`. QEMU isn't on the host, so `run` and `test` make a toolbox called `murdock-vm` with QEMU in it the first time; delete it with `toolbox rm -f murdock-vm`.
 
-To check more things after boot, add a line to `tools/vm-checks.sh`. The `vm-test` workflow runs the same build, disk and test on every PR, and from Actions → vm-test → Run workflow you can test any image.
+To check more things after boot, add a line to `tools/vm-checks.sh`. On every PR, after the image is built and pushed, CI makes a VM disk from it and runs `tools/vm test` (the `vm-test` workflow). Actions → vm-test → Run workflow tests any image, `:latest` by default.
 
 ## After installing
 
