@@ -28,7 +28,6 @@ modules:
         - fprintd-pam
         - greetd
         - tuigreet
-        - foot
         - xdg-desktop-portal-wlr
         - NetworkManager-tui
 
