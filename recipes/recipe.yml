@@ -28,7 +28,6 @@ modules:
         - fprintd-pam
         - mango
         - xdg-desktop-portal-wlr
-        - NetworkManager-tui
 
   - type: systemd
     system:
