@@ -27,6 +27,7 @@ modules:
         - mango
         - xdg-desktop-portal-wlr
         - NetworkManager-tui
+        - thunar
 
   - type: systemd
     system:

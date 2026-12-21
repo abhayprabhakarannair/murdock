@@ -5,13 +5,14 @@ Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) o
 - There is no display manager: log in on the tty1 console and `mango` starts. Quitting mango logs out. Other ttys (Ctrl+Alt+F2…) stay plain consoles.
 - The shell is a small [Quickshell](https://quickshell.org) config in `/etc/xdg/quickshell/murdock`: a top bar with tags, tray, Wi-Fi, battery and clock, and a rofi-style launcher. Copy the folder to `~/.config/quickshell/murdock` to change it.
 - MangoWC comes from Fedora's own repos. Ghostty and Quickshell come from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
-- Also installed: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi setup).
+- Also installed: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi setup), Thunar (file manager).
 - Universal Blue's base tools are still there: `ujust`, `distrobox`, `toolbox`, `tmux`, `fzf`, `htop`, `vim`, `wireguard-tools`, codecs and firmware.
 - Mango's config is `/etc/mango/config.conf`. To change it, create `~/.config/mango/config.conf` starting with `source=/etc/mango/config.conf`, then your overrides.
 
 | Keys | Does |
 |---|---|
 | Super+Enter | Ghostty |
+| Super+E | Thunar (files) |
 | Super+D | Launcher |
 | Super+Shift+Q | Close window |
 | Super+H/J/K/L or arrows | Focus |
