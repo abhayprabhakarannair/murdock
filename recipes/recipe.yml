@@ -1,9 +1,9 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: murdock
-description: Personal KDE Plasma image for daredevil, based on Universal Blue's kinoite-main.
+description: Personal MangoWC image for daredevil, based on Universal Blue's base-main.
 
-base-image: ghcr.io/ublue-os/kinoite-main
+base-image: ghcr.io/ublue-os/base-main
 image-version: latest
 
 modules:
@@ -20,11 +20,15 @@ modules:
       packages:
         - tailscale
         - syncthing
-        - xdg-native-messaging-proxy
         - fastfetch
         - mise
         - gcc
         - neovim
+        - fprintd
+        - fprintd-pam
+        - mango
+        - xdg-desktop-portal-wlr
+        - NetworkManager-tui
 
   - type: systemd
     system:
@@ -36,22 +40,10 @@ modules:
 
   - type: script
     scripts:
-      - debloat.sh
       - branding.sh
       - starship.sh
       - fingerprint.sh
-
-  - type: default-flatpaks
-    configurations:
-      - scope: system
-        install:
-          - org.mozilla.firefox
-          - org.kde.gwenview
-          - org.kde.okular
-          - org.kde.elisa
-          - org.kde.qrca
-          - com.visualstudio.code
-      - scope: user
+      - mango.sh
 
   - type: initramfs
 

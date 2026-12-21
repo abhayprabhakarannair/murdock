@@ -1,6 +1,28 @@
 # murdock &nbsp; [![bluebuild build badge](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml/badge.svg)](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml)
 
-Personal KDE Plasma image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `kinoite-main`.
+Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, set up to feel like i3: flat, no animations, no gaps, black with the Murdock red for focus.
+
+- There is no display manager: log in on the tty1 console and `mango` starts. Quitting mango logs out. Other ttys (Ctrl+Alt+F2…) stay plain consoles.
+- The shell is a small [Quickshell](https://quickshell.org) config in `/etc/xdg/quickshell/murdock`: a top bar with tags, tray, Wi-Fi, battery and clock, and a rofi-style launcher. Copy the folder to `~/.config/quickshell/murdock` to change it.
+- MangoWC comes from Fedora's own repos. Ghostty and Quickshell come from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
+- Also installed: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi setup).
+- Universal Blue's base tools are still there: `ujust`, `distrobox`, `toolbox`, `tmux`, `fzf`, `htop`, `vim`, `wireguard-tools`, codecs and firmware.
+- Mango's config is `/etc/mango/config.conf`. To change it, create `~/.config/mango/config.conf` starting with `source=/etc/mango/config.conf`, then your overrides.
+
+| Keys | Does |
+|---|---|
+| Super+Enter | Ghostty |
+| Super+D | Launcher |
+| Super+Shift+Q | Close window |
+| Super+H/J/K/L or arrows | Focus |
+| Super+Shift+H/J/K/L or arrows | Swap window |
+| Super+1…9 / Super+Shift+1…9 | Show tag / send window to tag |
+| Super+F / Super+M | Fullscreen / maximise |
+| Super+Shift+Space | Float |
+| Super+Space | Next layout |
+| Super+Ctrl+arrows | Resize |
+| Super+, / Super+. | Focus other monitor (add Shift to send the window) |
+| Super+Shift+R / Super+Shift+E | Reload config / quit (logs out) |
 
 ## Install
 
@@ -24,7 +46,8 @@ Once per install, since these live on the disk, not in the image:
 | What | Command |
 |---|---|
 | Unlock the disk with the TPM, no password at boot | `ujust setup-luks-tpm-unlock` |
-| Fingerprint for `sudo`, admin prompts and the lock screen | `fprintd-enroll` |
+| Fingerprint for `sudo` and login | `fprintd-enroll` |
+| Connect to Wi-Fi | `nmtui` |
 | Join the tailnet | `sudo tailscale up` |
 | Install your mise tools (from `~/.config/mise/config.toml`) | `mise install` |
 
@@ -33,30 +56,13 @@ Once per install, since these live on the disk, not in the image:
 One logo, `murdock-logo` (a bull head, made with ChatGPT and refined by hand), shows up in:
 
 - the boot screen, under your laptop maker's logo
-- the KDE app launcher and System Settings → About this System
 - `fastfetch`, as coloured ASCII art in a compact layout that shows your real disk (on bootc, `/` is the read-only image and always reads 100% full)
-- any icon picker, by the name `murdock-logo`
-- the default wallpaper for the desktop, lock screen and login screen: the ASCII logo on pure black
-
-A wallpaper you picked yourself stays. To switch an existing account to the Murdock one:
-
-```bash
-plasma-apply-wallpaperimage /usr/share/wallpapers/Murdock
-kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/wallpapers/Murdock
-```
+- any icon picker, by the name `murdock-logo` (it is also the `LOGO` in `/etc/os-release`)
 
 The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg` is the source. After changing it, regenerate the boot-screen PNG (needs `rsvg-convert` from `librsvg2-tools`):
 
 ```bash
 rsvg-convert -h 80 files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg -o files/system/usr/share/plymouth/themes/spinner/watermark.png
-```
-
-The wallpaper is drawn from the ASCII logo, once per screen size so Plasma never rescales the text (needs the Noto Sans Mono font):
-
-```bash
-for size in 1920x1080 2240x1400 2560x1600 3840x2160; do
-  python3 branding/make-wallpaper.py $size | rsvg-convert -o files/system/usr/share/wallpapers/Murdock/contents/images/$size.png
-done
 ```
 
 The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
