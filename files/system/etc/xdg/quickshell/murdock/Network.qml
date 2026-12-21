@@ -108,7 +108,8 @@ Singleton {
                     const net = {
                         ssid: ssid,
                         signal: parseInt(f[1]) || 0,
-                        secure: f[2] !== "" && f[2] !== "--",
+                        // OWE ("Enhanced Open") encrypts without a password
+                        secure: f[2].split(/\s+/).some(t => t && t !== "--" && !t.startsWith("OWE")),
                         active: f[0] === "*",
                         iface: f[3],
                         known: known.get(ssid) || ""
