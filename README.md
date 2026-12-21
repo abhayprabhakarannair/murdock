@@ -78,14 +78,7 @@ Quickshell reloads as soon as you save a `.qml` file. For mango, press Super+Shi
 
 ## Branding
 
-One logo, `murdock-logo` (a bull head, made with ChatGPT and refined by hand), shows up in:
-
-- `fastfetch`, as coloured ASCII art in a compact layout that shows your real disk (on bootc, `/` is the read-only image and always reads 100% full)
-- any icon picker, by the name `murdock-logo` (it is also the `LOGO` in `/etc/os-release`)
-
-The SVG at `files/system/usr/share/icons/hicolor/scalable/apps/murdock-logo.svg` is the source. The boot screen is Fedora's plain spinner, so the image doesn't have to rebuild its initramfs.
-
-The ASCII version is hand-checked: `files/system/usr/share/murdock/fastfetch-logo.txt` (`$1`, `$2`, `$3` pick the colours set in `/etc/xdg/fastfetch/config.jsonc`).
+No logo: the boot screen is Fedora's plain spinner and `fastfetch` shows only text, with keys in the Murdock red. Its disk line shows your real disk, since on bootc `/` is the read-only image and always reads 100% full. The OS is named Murdock in `/etc/os-release`.
 
 ## Verification
 
