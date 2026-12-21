@@ -3,7 +3,7 @@
 Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, with nothing on top yet: no bar, launcher or notifications until a shell is picked.
 
 - Login is `greetd` with `tuigreet` on tty1, which starts `mango`.
-- MangoWC and the Ghostty terminal come from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
+- MangoWC comes from Fedora's own repos. The Ghostty terminal comes from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
 - Installed alongside: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi without a GUI).
 - Universal Blue's base tools are still there: `ujust`, `distrobox`, `toolbox`, `tmux`, `fzf`, `htop`, `vim`, `wireguard-tools`, codecs and firmware.
 - Your config goes in `~/.config/mango/config.conf`, startup programs in `~/.config/mango/autostart.sh`. Mango's stock terminal key opens `foot`, which isn't installed: bind it to `ghostty` in your config.

@@ -26,6 +26,7 @@ modules:
         - neovim
         - fprintd
         - fprintd-pam
+        - mango
         - greetd
         - tuigreet
         - xdg-desktop-portal-wlr
