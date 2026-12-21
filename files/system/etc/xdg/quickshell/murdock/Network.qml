@@ -8,7 +8,9 @@ Singleton {
     id: root
 
     property bool enabled: true
-    // [{ ssid, signal, secure, active, known }], strongest first, one per SSID
+    // [{ ssid, signal, secure, active, known }], strongest first, one per SSID;
+    // known is the saved profile's UUID, or "" if there is none
+    property string iface: ""
     property var networks: []
     readonly property var current: networks.find(n => n.active) || null
     property bool busy: false
@@ -38,7 +40,10 @@ Singleton {
         if (scan.running) return;
         scan.command = ["sh", "-c",
             "nmcli -t radio wifi; echo ---; " +
-            "nmcli -t -f NAME,TYPE connection show; echo ---; " +
+            // saved Wi-Fi profiles as "<uuid>:<ssid>"; a profile's name can differ from its SSID
+            "for u in $(nmcli -t -f UUID,TYPE connection show | sed -n 's/:802-11-wireless$//p'); do " +
+            "echo \"$u:$(nmcli -g 802-11-wireless.ssid connection show uuid $u)\"; done; echo ---; " +
+            "nmcli -t -f DEVICE,TYPE device | sed -n 's/:wifi$//p' | head -n1; echo ---; " +
             "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan " + (rescan ? "yes" : "no")];
         scan.running = true;
     }
@@ -53,11 +58,13 @@ Singleton {
     }
 
     function setEnabled(on) { run(["nmcli", "radio", "wifi", on ? "on" : "off"]); }
-    function disconnect(ssid) { run(["nmcli", "connection", "down", "id", ssid]); }
+    // device disconnect (unlike connection down) also stops NetworkManager from
+    // auto-joining another saved network until you pick one
+    function disconnect() { if (iface) run(["nmcli", "device", "disconnect", iface]); }
 
     function connect(net, password) {
         if (net.known)
-            run(["nmcli", "connection", "up", "id", net.ssid]);
+            run(["nmcli", "connection", "up", "uuid", net.known]);
         else if (net.secure)
             // --ask reads the password from stdin, so it never shows up in `ps`
             run(["nmcli", "--ask", "device", "wifi", "connect", net.ssid], password + "\n");
@@ -69,13 +76,15 @@ Singleton {
         id: scan
         stdout: StdioCollector {
             onStreamFinished: {
-                const [radio, conns, list] = text.split("---\n");
+                const [radio, conns, dev, list] = text.split("---\n");
                 root.enabled = radio.trim() === "enabled";
+                root.iface = (dev || "").trim();
 
-                const known = new Set();
+                const known = {};
                 for (const line of (conns || "").split("\n")) {
-                    const f = root.splitTerse(line);
-                    if (f[1] === "802-11-wireless") known.add(f[0]);
+                    if (line.length < 38) continue;
+                    const ssid = line.slice(37).replace(/\\(.)/g, "$1");
+                    known[ssid] = line.slice(0, 36);
                 }
 
                 const seen = {};
@@ -89,14 +98,14 @@ Singleton {
                         signal: parseInt(f[1]) || 0,
                         secure: f[2] !== "" && f[2] !== "--",
                         active: f[0] === "*",
-                        known: known.has(ssid)
+                        known: known[ssid] || ""
                     };
                     const prev = seen[ssid];
                     if (!prev || net.active || (!prev.active && net.signal > prev.signal))
                         seen[ssid] = net;
                 }
                 root.networks = Object.values(seen).sort((a, b) =>
-                    (b.active - a.active) || (b.known - a.known) || (b.signal - a.signal));
+                    (b.active - a.active) || (!!b.known - !!a.known) || (b.signal - a.signal));
             }
         }
     }

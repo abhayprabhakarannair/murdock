@@ -36,7 +36,7 @@ PanelWindow {
     function pick(net) {
         if (Network.busy) return;
         if (net.active) {
-            Network.disconnect(net.ssid);
+            Network.disconnect();
         } else if (net.secure && !net.known) {
             asking = net;
             password.text = "";
