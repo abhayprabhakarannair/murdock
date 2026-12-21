@@ -33,7 +33,7 @@ check "os-release says Murdock"                'grep -q "^NAME=\"Murdock\"" /usr
 check "graphical target reached"               'systemctl is-active graphical.target'
 check "display manager running"                'systemctl is-active display-manager.service'
 check "packages from the recipe"               'rpm -q tailscale syncthing fastfetch mise xdg-native-messaging-proxy'
-check "debloated packages gone"                '! rpm -q plasma-welcome krdp krfb'
+check "debloated packages gone"                '! rpm -q plasma-welcome && ! rpm -q krdp && ! rpm -q krfb'
 check "tailscaled enabled and running"         'systemctl is-active tailscaled.service'
 check "syncthing enabled for users"            'systemctl --global is-enabled syncthing.service'
 check "starship installed"                     'starship --version'

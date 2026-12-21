@@ -132,6 +132,7 @@ find_ovmf() {
         code=${pair%%:*} vars=${pair#*:}
         [[ -f $code && -f $vars ]] && { echo "$code $vars"; return 0; }
     done
+    return 0
 }
 
 # qemu_args DRIVE VARS_COPY SSH_PORT -> fills the qemu array
