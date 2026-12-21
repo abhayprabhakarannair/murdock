@@ -4,6 +4,13 @@ set -euo pipefail
 
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 
+# qs finds a running instance by its config path, so stop the bar before the
+# path changes, then start it again afterwards. Mango: press Super+Shift+R.
+restart_bar=
+if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v qs >/dev/null; then
+    qs kill -c murdock >/dev/null 2>&1 && restart_bar=1
+fi
+
 for path in "$config/quickshell/murdock" "$config/mango/config.conf"; do
     if [[ -L $path ]]; then
         rm "$path"
@@ -11,7 +18,6 @@ for path in "$config/quickshell/murdock" "$config/mango/config.conf"; do
     fi
 done
 
-if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v qs >/dev/null; then
-    qs kill -c murdock >/dev/null 2>&1 || true
+if [[ -n $restart_bar ]]; then
     setsid qs -c murdock >/dev/null 2>&1 &
 fi
