@@ -1,0 +1,58 @@
+name: vm-test
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Test this image instead of building the branch (e.g. ghcr.io/abhayprabhakarannair/murdock:latest)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  vm-test:
+    name: Boot in a VM
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      IMAGE: ${{ inputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install QEMU and podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf podman openssh-client
+
+      - name: Let QEMU use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Build the image from this branch
+        if: env.IMAGE == ''
+        run: tools/vm build
+
+      - name: Make the VM disk
+        run: tools/vm disk "${IMAGE:-localhost/murdock:dev}"
+
+      - name: Boot it and run tools/vm-checks.sh
+        run: tools/vm test
+
+      - name: Keep the serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vm-serial-log
+          path: .vm/test/serial.log
+          if-no-files-found: ignore
