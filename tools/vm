@@ -81,10 +81,6 @@ password = "$vm_password"
 key = "$(cat "$key.pub")"
 groups = ["wheel"]
 
-[[customizations.filesystem]]
-mountpoint = "/"
-minsize = "40 GiB"
-
 [customizations.kernel]
 append = "console=ttyS0,115200 console=tty0 systemd.wants=sshd.service"
 EOF
