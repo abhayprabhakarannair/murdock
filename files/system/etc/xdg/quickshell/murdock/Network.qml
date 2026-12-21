@@ -15,6 +15,9 @@ Singleton {
     readonly property var current: networks.find(n => n.active) || null
     property bool busy: false
     property bool menuOpen: false
+    // a saved secured network whose stored password just failed; the menu asks again
+    property var needsPassword: null
+    property var attempt: null
     property string error: ""
 
     // nmcli -t escapes ':' and '\' in values with a backslash
@@ -57,13 +60,17 @@ Singleton {
         action.running = true;
     }
 
-    function setEnabled(on) { run(["nmcli", "radio", "wifi", on ? "on" : "off"]); }
+    function setEnabled(on) { attempt = null; run(["nmcli", "radio", "wifi", on ? "on" : "off"]); }
     // device disconnect (unlike connection down) also stops NetworkManager from
     // auto-joining another saved network until you pick one
-    function disconnect() { if (iface) run(["nmcli", "device", "disconnect", iface]); }
+    function disconnect() { attempt = null; if (iface) run(["nmcli", "device", "disconnect", iface]); }
 
     function connect(net, password) {
-        if (net.known)
+        attempt = net;
+        needsPassword = null;
+        if (net.known && password)
+            run(["nmcli", "--ask", "connection", "up", "uuid", net.known], password + "\n");
+        else if (net.known)
             run(["nmcli", "connection", "up", "uuid", net.known]);
         else if (net.secure)
             // --ask reads the password from stdin, so it never shows up in `ps`
@@ -80,14 +87,14 @@ Singleton {
                 root.enabled = radio.trim() === "enabled";
                 root.iface = (dev || "").trim();
 
-                const known = {};
+                const known = new Map(); // Maps, so an SSID like "constructor" is just data
                 for (const line of (conns || "").split("\n")) {
                     if (line.length < 38) continue;
                     const ssid = line.slice(37).replace(/\\(.)/g, "$1");
-                    known[ssid] = line.slice(0, 36);
+                    known.set(ssid, line.slice(0, 36));
                 }
 
-                const seen = {};
+                const seen = new Map();
                 for (const line of (list || "").split("\n")) {
                     if (!line) continue;
                     const f = root.splitTerse(line);
@@ -98,13 +105,13 @@ Singleton {
                         signal: parseInt(f[1]) || 0,
                         secure: f[2] !== "" && f[2] !== "--",
                         active: f[0] === "*",
-                        known: known[ssid] || ""
+                        known: known.get(ssid) || ""
                     };
-                    const prev = seen[ssid];
+                    const prev = seen.get(ssid);
                     if (!prev || net.active || (!prev.active && net.signal > prev.signal))
-                        seen[ssid] = net;
+                        seen.set(ssid, net);
                 }
-                root.networks = Object.values(seen).sort((a, b) =>
+                root.networks = Array.from(seen.values()).sort((a, b) =>
                     (b.active - a.active) || (!!b.known - !!a.known) || (b.signal - a.signal));
             }
         }
@@ -124,6 +131,9 @@ Singleton {
         onExited: (code, status) => {
             root.busy = false;
             if (code !== 0 && !root.error) root.error = "nmcli failed (" + code + ")";
+            if (code !== 0 && root.attempt && root.attempt.known && root.attempt.secure)
+                root.needsPassword = root.attempt;
+            root.attempt = null;
             root.refresh(false);
         }
     }

@@ -46,6 +46,17 @@ PanelWindow {
         }
     }
 
+    // a saved network's stored password failed: ask for a new one
+    Connections {
+        target: Network
+        function onNeedsPasswordChanged() {
+            if (!Network.needsPassword || !root.visible) return;
+            root.asking = Network.needsPassword;
+            password.text = "";
+            password.forceActiveFocus();
+        }
+    }
+
     IpcHandler {
         target: "wifi"
         function toggle(): void { Network.menuOpen = !Network.menuOpen; }
