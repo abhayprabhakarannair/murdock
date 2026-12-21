@@ -27,8 +27,6 @@ modules:
         - fprintd
         - fprintd-pam
         - mango
-        - greetd
-        - tuigreet
         - xdg-desktop-portal-wlr
         - NetworkManager-tui
 
@@ -36,7 +34,6 @@ modules:
     system:
       enabled:
         - tailscaled.service
-        - greetd.service
     user:
       enabled:
         - syncthing.service

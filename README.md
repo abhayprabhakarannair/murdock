@@ -1,12 +1,28 @@
 # murdock &nbsp; [![bluebuild build badge](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml/badge.svg)](https://github.com/abhayprabhakarannair/murdock/actions/workflows/build.yml)
 
-Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, with nothing on top yet: no bar, launcher or notifications until a shell is picked.
+Personal image for `daredevil`, built with [BlueBuild](https://blue-build.org) on Universal Blue's `base-main`. The desktop is [MangoWC](https://github.com/mangowm/mango), a dwl-based Wayland compositor, set up to feel like i3: flat, no animations, no gaps, black with the Murdock red for focus.
 
-- Login is `greetd` with `tuigreet` on tty1, which starts `mango`.
-- MangoWC comes from Fedora's own repos. The Ghostty terminal comes from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
-- Installed alongside: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi without a GUI).
+- There is no display manager: log in on the tty1 console and `mango` starts. Quitting mango logs out. Other ttys (Ctrl+Alt+F2…) stay plain consoles.
+- The shell is a small [Quickshell](https://quickshell.org) config in `/etc/xdg/quickshell/murdock`: a top bar with tags, tray, Wi-Fi, battery and clock, and a rofi-style launcher. Copy the folder to `~/.config/quickshell/murdock` to change it.
+- MangoWC comes from Fedora's own repos. Ghostty and Quickshell come from the [Terra](https://terra.fyralabs.com) repo, enabled only while the image builds, so Terra never updates Fedora packages.
+- Also installed: `xdg-desktop-portal-wlr` (screen sharing), `nmtui` (Wi-Fi setup).
 - Universal Blue's base tools are still there: `ujust`, `distrobox`, `toolbox`, `tmux`, `fzf`, `htop`, `vim`, `wireguard-tools`, codecs and firmware.
-- Your config goes in `~/.config/mango/config.conf`, startup programs in `~/.config/mango/autostart.sh`. Mango's stock terminal key opens `foot`, which isn't installed: bind it to `ghostty` in your config.
+- Mango's config is `/etc/mango/config.conf`. To change it, create `~/.config/mango/config.conf` starting with `source=/etc/mango/config.conf`, then your overrides.
+
+| Keys | Does |
+|---|---|
+| Super+Enter | Ghostty |
+| Super+D | Launcher |
+| Super+Shift+Q | Close window |
+| Super+H/J/K/L or arrows | Focus |
+| Super+Shift+H/J/K/L or arrows | Swap window |
+| Super+1…9 / Super+Shift+1…9 | Show tag / send window to tag |
+| Super+F / Super+M | Fullscreen / maximise |
+| Super+Shift+Space | Float |
+| Super+Space | Next layout |
+| Super+Ctrl+arrows | Resize |
+| Super+, / Super+. | Focus other monitor (add Shift to send the window) |
+| Super+Shift+R / Super+Shift+E | Reload config / quit (logs out) |
 
 ## Install
 
