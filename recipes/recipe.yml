@@ -23,6 +23,8 @@ modules:
         - xdg-native-messaging-proxy
         - fastfetch
         - mise
+        - gcc
+        - neovim
 
   - type: systemd
     system:
