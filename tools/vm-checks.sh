@@ -12,13 +12,22 @@ root() { echo "${VM_PASSWORD:-murdock}" | sudo -S -p '' "$@"; }
 echo "Waiting for boot to finish (up to ${VM_SETTLE_TIMEOUT:-900}s)"
 state=$(timeout "${VM_SETTLE_TIMEOUT:-900}" systemctl is-system-running --wait 2>/dev/null)
 echo "  system state: ${state:-still starting}"
-if [[ $state != running ]]; then
-    systemctl --failed --no-legend --plain
-    systemctl list-jobs --no-legend 2>/dev/null | head -n 20
-fi
+[[ -n $state ]] || systemctl list-jobs --no-legend 2>/dev/null | head -n 20
+
+# Units that fail in any VM and work on hardware (mcelog: KVM's CPU has no machine-check support).
+vm_only=" ${VM_ONLY_UNITS:-mcelog.service} "
+failed_units=()
+for unit in $(systemctl --failed --no-legend --plain | awk '{print $1}'); do
+    if [[ $vm_only == *" $unit "* ]]; then
+        echo "  failed, but only in a VM: $unit"
+    else
+        echo "  failed: $unit"
+        failed_units+=("$unit")
+    fi
+done
 
 echo "Checks"
-check "boot finished with no failed units"     '[[ $state == running ]]'
+check "boot finished with no failed units"     '[[ -n $state && ${#failed_units[@]} -eq 0 ]]'
 check "booted from a bootc image"              'root bootc status --format json | grep -q "\"booted\""'
 check "os-release says Murdock"                'grep -q "^NAME=\"Murdock\"" /usr/lib/os-release'
 check "graphical target reached"               'systemctl is-active graphical.target'
