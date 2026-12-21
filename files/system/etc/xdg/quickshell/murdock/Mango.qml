@@ -1,5 +1,6 @@
-// Tag state from mango's IPC: `mmsg watch all-tags` prints one JSON line on
-// connect and another after every change.
+// Tag state from mango's IPC socket ($MANGO_INSTANCE_SIGNATURE). This speaks
+// the same line protocol as mmsg, which Fedora's mango package doesn't ship:
+// send "watch all-tags\n" and get one JSON line now and after every change.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -8,18 +9,31 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    readonly property string socketPath: Quickshell.env("MANGO_INSTANCE_SIGNATURE") || ""
+
     // monitor name -> [{ index, is_active, is_urgent, client_count, layout }]
     property var tags: ({})
 
     function view(index) {
-        Quickshell.execDetached(["mmsg", "dispatch", "view," + index + ",0"]);
+        dispatcher.pending = "dispatch view," + index + ",0\n";
+        dispatcher.connected = true;
     }
 
-    Process {
+    Socket {
         id: watcher
-        command: ["mmsg", "watch", "all-tags"]
-        running: true
-        stdout: SplitParser {
+        path: root.socketPath
+        connected: root.socketPath !== ""
+
+        onConnectedChanged: {
+            if (connected) {
+                write("watch all-tags\n");
+                flush();
+            } else {
+                retry.start();
+            }
+        }
+
+        parser: SplitParser {
             onRead: line => {
                 try {
                     const next = {};
@@ -31,13 +45,31 @@ Singleton {
                 }
             }
         }
-        // mango restarting or the socket dropping: reconnect
-        onExited: retry.start()
     }
 
+    // mango restarting or the socket dropping: reconnect
     Timer {
         id: retry
         interval: 1000
-        onTriggered: watcher.running = true
+        onTriggered: watcher.connected = root.socketPath !== ""
+    }
+
+    // one-shot connection per command, like `mmsg dispatch ...`
+    Socket {
+        id: dispatcher
+        property string pending: ""
+        path: root.socketPath
+
+        onConnectedChanged: {
+            if (connected && pending) {
+                write(pending);
+                flush();
+                pending = "";
+            }
+        }
+
+        parser: SplitParser {
+            onRead: dispatcher.connected = false
+        }
     }
 }

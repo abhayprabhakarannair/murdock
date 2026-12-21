@@ -11,7 +11,7 @@ dnf5 -y install \
     ghostty quickshell
 
 rpm -ql mango quickshell | grep -E '/bin/|^/etc/' || true
-for bin in mango mmsg ghostty qs; do
+for bin in mango ghostty qs; do
     command -v "$bin" || { echo "missing: $bin" >&2; exit 1; }
 done
 
