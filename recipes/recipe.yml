@@ -29,6 +29,11 @@ modules:
         - greetd
         - tuigreet
         - foot
+        - waybar
+        - fuzzel
+        - mako
+        - swaylock
+        - swayidle
         - xdg-desktop-portal-wlr
         - NetworkManager-tui
 
